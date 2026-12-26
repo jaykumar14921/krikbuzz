@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#000000"/>
+<meta name="description" content="Krikbuzz Live — real-time T20 cricket scoreboard, Mojo AI match assistant, live fan chat, and audio commentary."/>
+<title>Krikbuzz Live — India vs Australia</title>
+<link rel="icon" type="image/avif" href="/images/logo.avif"/>
+<link rel="alternate icon" type="image/avif" href="/images/logo.avif"/>
+<link rel="apple-touch-icon" href="/images/logo.avif"/>
+<link rel="manifest" href="/manifest.json"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Source+Serif+4:wght@500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/style.css?v=14"/>
+</head>
+<body>
+
+<!-- Top floating alert toast (always at top of interface on mobile & desktop) -->
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- Boundary celebration animation overlay (4 runs / 6 runs) -->
+<div id="boundaryOverlay" class="boundary-overlay" aria-live="assertive" aria-hidden="true"></div>
+
+<!-- Single sticky chrome container so banners never overlap the header -->
+<div class="chrome-top">
+  <div class="top-alerts">
+    <div id="connBanner" class="conn-banner" hidden role="status">
+      <span class="conn-dot" aria-hidden="true"></span>
+      Reconnecting to the stadium…
+    </div>
+    <div id="resultBanner" class="result-banner" hidden role="status">
+      <img src="/images/Winner_trophy.png" alt="" class="result-banner-trophy" onerror="this.style.display='none'"/>
+      <span id="resultBannerText" class="result-banner-text">Match complete</span>
+      <button id="openResultsBtn" class="btn btn-mini result-banner-btn" type="button">View Full Scorecard</button>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top" aria-label="Krikbuzz Live home">
+        <span class="brand-logo-wrap">
+          <img src="/images/logo.avif" alt="Krikbuzz" width="32" height="32" class="brand-icon"/>
+        </span>
+        <span class="brand-text">KRIKBUZZ</span>
+      </a>
+
+      <div class="match-pill">
+        <span id="livePill" class="live-pill"><span class="live-dot" aria-hidden="true"></span><span id="livePillText">LIVE</span></span>
+        <span class="match-pill-title" id="matchTitlePill">Australia v/s India</span>
+        <span class="match-pill-short" aria-hidden="true">AUS v/s IND</span>
+        <span class="format-tag">Twenty20</span>
+      </div>
+
+      <div class="top-actions">
+        <button id="notifyBtn" class="icon-btn notify-btn" type="button" aria-label="Enable wicket alerts" aria-pressed="false" title="Wicket notifications">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        </button>
+        <button id="authBtn" class="btn btn-ghost auth-btn" type="button">Sign in</button>
+        <button id="mojoBtn" class="mojo-trigger" type="button" aria-label="Ask Mojo — open match chat" title="Ask Mojo!">
+          <span class="mojo-avatar-host" id="mojoHeaderAvatar" aria-hidden="true"></span>
+          <span class="mojo-label">Mojo</span>
+          <span class="mojo-bubble" id="mojoBubble" aria-hidden="true">Hi!</span>
+        </button>
+      </div>
+    </div>
+  </header>
+</div>
+
+<main id="top" class="layout">
+
+  <!-- ======================= MAIN COLUMN ======================= -->
+  <div class="col-main">
+    <h1 class="sr-only">Krikbuzz Live — India versus Australia Twenty20 Match Centre</h1>
+
+    <!-- Scoreboard card with clean untinted captains banner + spacious score banner -->
+    <section class="card scorebug" aria-label="Live scoreboard">
+      <div class="scorebug-bg" aria-hidden="true">
+        <img id="scorebugBannerImg" src="/images/Australia%20vs%20India%20Captains.png" alt="Australia and India captains" class="scorebug-banner-img" onerror="this.parentElement.classList.add('banner-missing');this.style.display='none';"/>
+      </div>
+
+      <div class="scorebug-captions" aria-hidden="true">
+        <span class="caption-badge caption-aus">
+          <span class="caption-dot"></span>
+          <span id="captionLeft">Australia</span>
+        </span>
+        <span class="caption-center">Twenty20 Showdown</span>
+        <span class="caption-badge caption-ind">
+          <span id="captionRight">India</span>
+          <span class="caption-dot"></span>
+        </span>
+      </div>
+
+      <div class="scorebug-content">
+        <div class="teams">
+          <div class="team-row" id="teamRowA">
+            <span class="team-id"><span class="chip chip-aus" aria-hidden="true"></span><span class="team-name">Australia</span></span>
+            <span class="team-score">—</span>
+          </div>
+          <div class="team-row" id="teamRowB">
+            <span class="team-id"><span class="chip chip-ind" aria-hidden="true"></span><span class="team-name">India</span></span>
+            <span class="team-score">—</span>
+          </div>
+        </div>
+
+        <div class="score-hero">
+          <div class="score-block">
+            <div class="big-score" id="bigScore" aria-live="polite">–/–</div>
+            <div class="score-meta">
+              <span id="bigOvers">0.0 overs</span>
+              <span class="meta-dot" aria-hidden="true"></span>
+              <span id="bigCRR">Current Run Rate —</span>
+            </div>
+            <div class="need-line" id="needLine"></div>
+            <div class="target-meta" id="targetMeta"></div>
+          </div>
+
+          <!-- Current score banner: clean graphic banner only, generous space, no text footer -->
+          <div class="event-card waiting" id="eventCard" aria-live="polite" aria-label="Waiting for the first delivery">
+            <div class="event-media" id="eventMedia">
+              <img id="eventImg" class="event-img" src="/images/new_match.png" alt="Waiting for the first delivery" onerror="this.style.display='none';this.parentElement.classList.add('img-fallback');"/>
+              <div class="event-fallback-glyph" id="eventFallbackGlyph" aria-hidden="true">●</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Current Over with full-cover untinted leather_ball.webp circular indicators -->
+    <section class="card-slim this-over" aria-label="Current over">
+      <div class="to-head">
+        <span class="to-title">THIS OVER</span>
+        <span class="to-runs" id="overRuns">—</span>
+        <span class="to-inn-tag" id="overInningsTag">First Innings</span>
+        <span class="to-overs" id="overNumLabel">Over 1</span>
+      </div>
+      <div class="to-balls" id="overStrip"></div>
+    </section>
+
+    <!-- Innings summary highlights banner (shown when innings ends) -->
+    <section id="inningsSummaryCard" class="card-slim summary-card" hidden aria-label="Innings summary">
+      <div class="summary-head">
+        <strong id="summaryTitle">Innings Summary</strong>
+        <span id="summarySource" class="source-badge">Match statistics</span>
+      </div>
+      <ul id="summaryList" class="summary-list"></ul>
+    </section>
+
+    <section class="card-slim prob" aria-label="Win probability">
+      <div class="prob-labels">
+        <span class="prob-side" id="probBat">—</span>
+        <span class="prob-title">WIN CHANCE</span>
+        <span class="prob-side" id="probBowl">—</span>
+      </div>
+      <div class="prob-bar" role="img" aria-label="Win chance bar">
+        <div class="prob-fill" id="probFill"></div>
+      </div>
+    </section>
+
+    <div class="duel-line" id="duelLine"></div>
+
+    <section class="duel">
+      <div class="card duel-card" aria-label="Batting">
+        <div class="duel-head">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M3 21l8.5-8.5 2 2L5 23l-2-2zm11.6-11.6l2-2 3.5 3.5-2 2-3.5-3.5zM14 4.4L17.6.8a2.5 2.5 0 013.5 0l2 2a2.5 2.5 0 010 3.5L19.6 10 14 4.4z"/></svg>
+          BATTING
+        </div>
+        <div id="battingRows"></div>
+      </div>
+      <div class="card duel-card" aria-label="Bowling">
+        <div class="duel-head duel-head-red">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>
+          BOWLING
+        </div>
+        <div id="bowlingRows"></div>
+      </div>
+    </section>
+
+    <div id="adminBar" class="admin-bar" hidden>
+      <span class="admin-label">Simulate</span>
+      <button class="btn btn-mini" data-sim="dot" type="button">Dot ball</button>
+      <button class="btn btn-mini" data-sim="one" type="button">1 run</button>
+      <button class="btn btn-mini" data-sim="four" type="button">4 runs</button>
+      <button class="btn btn-mini" data-sim="six" type="button">6 runs</button>
+      <button class="btn btn-mini btn-danger" data-sim="wicket" type="button">Wicket</button>
+      <button class="btn btn-mini" data-sim="wide" type="button">Wide</button>
+      <button class="btn btn-mini" data-sim="reset" type="button">Reset</button>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Match centre sections">
+      <button class="tab active" role="tab" aria-selected="true" data-tab="feed" type="button">Feed</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="scorecard" type="button">Scorecard</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="predict" type="button">Predict</button>
+    </nav>
+
+    <section id="tab-feed" class="tab-panel active" role="tabpanel">
+      <ol id="feed" class="feed" aria-live="polite"></ol>
+      <p id="feedEmpty" class="empty-note">The bowler is walking back to his mark…</p>
+    </section>
+
+    <section id="tab-scorecard" class="tab-panel" role="tabpanel">
+      <div id="liveScorecardHost" class="scorecard-host"></div>
+    </section>
+
+    <section id="tab-predict" class="tab-panel" role="tabpanel">
+      <h2 class="panel-title">Predict the next over</h2>
+      <p class="panel-sub">How many runs off over <strong id="predictOver">1</strong> (<span id="predictInnings">Innings 1</span>)? Lock in before the first ball — 10 points for exact, 3 points for adjacent.</p>
+      <div class="bucket-row" role="group" aria-label="Run buckets">
+        <button class="bucket" data-bucket="0-5" type="button"><strong>0–5</strong><span>tight spell</span></button>
+        <button class="bucket" data-bucket="6-10" type="button"><strong>6–10</strong><span>par over</span></button>
+        <button class="bucket" data-bucket="11+" type="button"><strong>11+</strong><span>carnage</span></button>
+      </div>
+      <p id="predictStatus" class="status-note">Pick a bucket to lock your prediction.</p>
+      <h2 class="panel-title">Leaderboard</h2>
+      <table class="leaderboard" id="leaderboard">
+        <thead><tr><th>Rank</th><th>Fan</th><th>Points</th><th>Predictions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="leaderboardEmpty" class="empty-note">No predictions yet — be the first on the board.</p>
+    </section>
+
+  </div>
+
+  <!-- ======================= RIGHT RAIL ======================= -->
+  <div class="col-rail">
+
+    <section class="card rail-card" id="askCard" aria-label="Ask Mojo — match assistant">
+      <header class="rail-head">
+        <span class="mojo-panel-avatar" id="mojoPanelAvatar" aria-hidden="true"></span>
+        <div class="rail-head-text">
+          <strong>Ask Mojo</strong>
+          <span id="mojoMoodText">Grounded AI · this match's data only</span>
+        </div>
+        <button class="drawer-switch" data-switch="chatCard" type="button">Fan Chat</button>
+        <span class="online-dot" id="mojoStatusDot" aria-label="Online"></span>
+        <button class="icon-btn rail-close" data-close="askCard" aria-label="Close Ask Mojo panel" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div class="ask-log" id="askLog">
+        <div class="ask-bubble bot">
+          <p>Hey, I'm <strong>Mojo</strong>! Ask me anything about this match — live score, required rate, top batters, bowling figures, any player's stats, boundaries, or a specific over. If it's not in the stored match data, I'll say so.</p>
+        </div>
+      </div>
+      <div class="ask-chips" aria-label="Quick questions">
+        <button type="button" class="ask-chip" data-q="What is the current score?">Score?</button>
+        <button type="button" class="ask-chip" data-q="What is the current run rate?">Run rate?</button>
+        <button type="button" class="ask-chip" data-q="Who is the top scorer?">Top scorer?</button>
+        <button type="button" class="ask-chip" data-q="Who is the best bowler?">Best bowler?</button>
+        <button type="button" class="ask-chip" data-q="What happened in the last over?">Last over?</button>
+      </div>
+      <form id="askForm" class="rail-form">
+        <button id="voiceAskBtn" class="icon-btn voice-btn" type="button" aria-label="Ask Mojo with voice" title="Voice question" hidden>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 17v5M8 22h8"/></svg>
+        </button>
+        <label class="sr-only" for="askInput">Your question for Mojo</label>
+        <input id="askInput" maxlength="500" placeholder="Ask Mojo about the match…" autocomplete="off"/>
+        <button class="btn btn-primary" type="submit">Ask</button>
+      </form>
+    </section>
+
+    <section class="card rail-card" id="chatCard" aria-label="Fan chat">
+      <header class="rail-head">
+        <div class="rail-head-text">
+          <strong>Fan chat <span class="live-chip-sm">LIVE</span></strong>
+          <span id="chatSub"><span id="chatWatchers">148</span> fans watching · moderated</span>
+        </div>
+        <button class="drawer-switch" data-switch="askCard" type="button">Ask Mojo</button>
+        <span class="online-dot online-dot-green" aria-label="Live"></span>
+        <button class="icon-btn rail-close" data-close="chatCard" aria-label="Close chat panel" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <ul class="chat-list" id="chatList" aria-live="polite"></ul>
+      <div id="chatTyping" class="chat-typing" hidden>
+        <span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span id="chatTypingName">Someone</span> is typing…
+      </div>
+      <p id="chatEmpty" class="empty-note">No messages yet — start the roar.</p>
+
+      <div id="emojiPicker" class="emoji-picker" hidden role="dialog" aria-label="Emoji picker">
+        <div class="emoji-cat-label">Cricket &amp; Hype</div>
+        <div class="emoji-grid" id="emojiGridCricket"></div>
+        <div class="emoji-cat-label">Reactions &amp; Faces</div>
+        <div class="emoji-grid" id="emojiGridFaces"></div>
+      </div>
+
+      <form id="chatForm" class="rail-form chat-form">
+        <button id="emojiBtn" class="icon-btn emoji-toggle" type="button" aria-label="Toggle emoji picker" aria-expanded="false" aria-controls="emojiPicker">
+          <span aria-hidden="true">😊</span>
+        </button>
+        <label class="sr-only" for="chatInput">Message</label>
+        <input id="chatInput" maxlength="280" placeholder="Cheer for your team…" autocomplete="off"/>
+        <button class="btn btn-primary" type="submit">Send</button>
+      </form>
+    </section>
+
+  </div>
+</main>
+
+<!-- Bottom-left Audio Commentary Control -->
+<button id="audioToggle" class="audio-fab" type="button" aria-label="Mute commentary audio" aria-pressed="false" title="Commentary audio on">
+  <span class="audio-icon" id="audioIcon" aria-hidden="true"></span>
+  <span class="audio-waves" aria-hidden="true"><i></i><i></i><i></i></span>
+  <span class="audio-label" id="audioLabel">ON</span>
+</button>
+
+<!-- Mobile bottom-right Fan Chat button -->
+<div class="fab-backdrop" id="fabBackdrop" hidden></div>
+<button id="chatFab" class="fab fab-chat" aria-label="Open fan chat" type="button">
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12a8 8 0 01-8 8H5l-2 2V12a8 8 0 018-8h2a8 8 0 018 8z"/></svg>
+  <span class="fab-badge" id="chatBadge" hidden>0</span>
+</button>
+
+<!-- Winner / Match Results Window — Editorial Broadcast Design -->
+<dialog id="resultsDialog" class="results-dialog" aria-labelledby="resultsTitle" aria-modal="true">
+  <div class="results-shell">
+    <div class="results-header-bg" aria-hidden="true">
+      <img src="/images/Australia%20vs%20India%20Captains.png" alt="" class="results-banner-img" onerror="this.style.display='none'"/>
+      <div class="results-banner-fade"></div>
+    </div>
+
+    <button class="icon-btn results-close" id="closeResultsBtn" type="button" aria-label="Close results window">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+
+    <div class="results-hero">
+      <div class="results-brand-row">
+        <img src="/images/match_over.png" alt="Match Over" class="results-matchover-img" onerror="this.style.display='none'"/>
+        <span class="results-eyebrow">OFFICIAL MATCH RESULT</span>
+      </div>
+      <div class="results-hero-main">
+        <div class="trophy-wrap">
+          <img src="/images/Winner_trophy.png" alt="Winners trophy" class="trophy-img" onerror="this.parentElement.classList.add('trophy-missing');this.style.display='none';"/>
+          <span class="trophy-fallback" aria-hidden="true">WINNER</span>
+        </div>
+        <div class="results-headline">
+          <h2 id="resultsTitle" class="results-winner">India Win</h2>
+          <p id="resultsMargin" class="results-margin">by 9 wickets</p>
+          <div id="resultsScores" class="results-scores"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="results-body">
+      <div class="results-section-label">MATCH HONOURS</div>
+      <div class="awards-grid" id="awardsGrid">
+        <div class="award-card award-potm" id="awardPotm"></div>
+        <div class="award-card" id="awardScorer"></div>
+        <div class="award-card" id="awardWickets"></div>
+      </div>
+
+      <div class="results-section-row">
+        <span class="results-section-label">FULL SCORECARD · BOTH TEAMS</span>
+        <div class="res-team-tabs" id="resTeamTabs" role="tablist" aria-label="Select team innings scorecard"></div>
+      </div>
+      <div id="resultsScorecards" class="results-scorecards"></div>
+    </div>
+
+    <div class="results-actions">
+      <button class="btn btn-primary btn-wide" id="resultsDoneBtn" type="button">Back to Match Centre</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Auth Dialog -->
+<dialog id="authDialog" class="auth-dialog" aria-labelledby="authTitle" aria-modal="true">
+  <form method="dialog" class="auth-close-wrap"><button class="btn btn-ghost" value="close" aria-label="Close">✕</button></form>
+  <h2 id="authTitle">Join Krikbuzz</h2>
+  <div class="auth-tabs">
+    <button class="auth-tab active" data-mode="login" type="button">Sign in</button>
+    <button class="auth-tab" data-mode="signup" type="button">Create account</button>
+  </div>
+  <form id="authForm">
+    <label>Name <input id="authName" autocomplete="name" placeholder="Ravi from Ranchi"/></label>
+    <label>Email <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" required/></label>
+    <label>Password <input id="authPassword" type="password" autocomplete="current-password" placeholder="Minimum 8 characters" required/></label>
+    <button class="btn btn-primary btn-wide" type="submit">Continue</button>
+    <p id="authError" class="form-error" role="alert"></p>
+  </form>
+</dialog>
+
+<script src="/app.js?v=14"></script>
+</body>
+</html>
