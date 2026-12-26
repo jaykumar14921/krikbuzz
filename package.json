@@ -4,9 +4,7 @@
   "private": true,
   "description": "Krikbuzz Live - real-time cricket match centre",
   "main": "server.js",
-  "engines": {
-    "node": ">=18.17"
-  },
+  "engines": { "node": "22.x" },
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
