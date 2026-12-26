@@ -1323,7 +1323,7 @@ async function submitAsk(question) {
       body: JSON.stringify({ question }),
     });
     typing.classList.remove('typing');
-    // typing.innerHTML = `<p>${esc(answer)}</p><span class="source-badge">${source === 'llm' ? 'Mojo AI · match data only' : 'Mojo Local · match data only'}</span>`;
+    typing.innerHTML = `<p>${esc(answer)}</p><span class="source-badge">${source === 'llm' ? 'Mojo AI · match data only' : 'Mojo Local · match data only'}</span>`;
     $('#askLog').scrollTop = $('#askLog').scrollHeight;
     setMojoMood('speaking', 'Got it!', 2400);
   } catch (e) {
