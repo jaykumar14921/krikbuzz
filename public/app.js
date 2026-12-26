@@ -1321,6 +1321,7 @@ async function submitAsk(question) {
     const { answer, source } = await api(`/api/matches/${state.matchId}/ask`, {
       method: 'POST',
       body: JSON.stringify({ question }),
+      signal: AbortSignal.timeout(15000),
     });
     typing.classList.remove('typing');
     typing.innerHTML = `<p>${esc(answer)}</p><span class="source-badge">${source === 'llm' ? 'Mojo AI · match data only' : 'Mojo Local · match data only'}</span>`;
@@ -1328,7 +1329,7 @@ async function submitAsk(question) {
     setMojoMood('speaking', 'Got it!', 2400);
   } catch (e) {
     typing.classList.remove('typing');
-    typing.innerHTML = `<p>${esc(e.message)}</p>`;
+    typing.innerHTML = `<p>${esc(e.name === 'TimeoutError' ? 'No reply from the server. Check that it is still running, then ask again.' : e.message)}</p>`;
     setMojoMood('idle', '', 0);
   }
 }

@@ -1,12 +1,12 @@
 /* Krikbuzz Live — Lightweight Service Worker for offline scorecard shell */
 'use strict';
 
-const CACHE_NAME = 'krikbuzz-shell-v15';
+const CACHE_NAME = 'krikbuzz-shell-v16';
 const SHELL = [
   '/',
   '/index.html',
-  '/style.css?v=14',
-  '/app.js?v=14',
+  '/style.css?v=15',
+  '/app.js?v=15',
   '/favicon.svg',
   '/manifest.json',
   '/images/four_cut.webp',
